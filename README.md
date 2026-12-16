@@ -16,17 +16,24 @@ Conflict rules: [`references/merge-rubric.md`](skills/skill-consolidator/referen
 
 ## Install
 
-As a plugin (Claude Code):
+With the skills CLI:
 
 ```bash
-claude plugin marketplace add <path-or-git-url-to-this-repo>
-claude plugin install skill-consolidator
+npx skills add yahav10/skill-consolidator
+```
+
+As a Claude Code plugin, inside a session:
+
+```text
+/plugin marketplace add yahav10/skill-consolidator
+/plugin install skill-consolidator@skill-consolidator
 ```
 
 Or copy the skill alone:
 
 ```bash
-cp -R skills/skill-consolidator ~/.claude/skills/
+git clone https://github.com/yahav10/skill-consolidator
+cp -R skill-consolidator/skills/skill-consolidator ~/.claude/skills/
 ```
 
 ## Use
