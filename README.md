@@ -164,13 +164,13 @@ duplicate of a plugin skill was archived.
 | `SKILL.md` text loaded on invocation | 179,280 chars | **7,670** (-96%) |
 | Bytes on disk for those skills | 403,569 | **176,617** (-56%) |
 
-- 5 LinkedIn engagement skills became one, with the approval gates first in `SKILL.md` and the
-  comment types and triage buckets in `references/`.
+- 5 overlapping workflow skills became one, with the approval gates first in `SKILL.md` and the
+  longer reference material in `references/`.
 - 7 frontend design rule sets became one router. They contradict each other on fonts, icons and
   shadows, so each is kept verbatim as a preset and only one loads per task.
 - 1 skill that duplicated a plugin skill (same 72 rule files) and 1 empty folder were archived.
-- 1 conflict ("never auto-post" versus "post an approved reply") was resolved toward the stricter
-  rule and recorded in the manifest.
+- 1 conflict ("never do this" versus "do it after approval") was resolved toward the stricter rule
+  and recorded in the manifest.
 
 **Where the savings come from.** The twelve merged skills grew by 3,209 bytes, because every rule was
 kept and a router was added. The byte drop is the removed duplicate (230,161 bytes). The context
