@@ -136,6 +136,7 @@ Or copy the skill alone:
 
 ```bash
 git clone https://github.com/yahav10/skill-consolidator
+mkdir -p ~/.claude/skills
 cp -R skill-consolidator/skills/skill-consolidator ~/.claude/skills/
 ```
 
@@ -145,7 +146,8 @@ cp -R skill-consolidator/skills/skill-consolidator ~/.claude/skills/
 /skill-consolidator
 ```
 
-In Codex, type `$skill-consolidator`. In Grok CLI and Cursor, `/skill-consolidator`.
+In Codex, type `$skill-consolidator`. In Grok CLI and Cursor, `/skill-consolidator`. If you installed
+it as a Claude Code plugin, the command is `/skill-consolidator:skill-consolidator`.
 
 The skill is manual-only in Claude Code, Codex, Cursor and Grok CLI. It does not run on its own
 there. Gemini CLI documents no such switch. Phase 1 is read-only, so it is safe to try on a library
