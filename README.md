@@ -1,18 +1,88 @@
+<div align="center">
+
 # skill-consolidator
 
-An [Agent Skills](https://agentskills.io) skill that finds overlapping local skills, shows what each
-one uniquely contributes, and merges approved clusters into one skill. Originals are archived first.
+**Your skills folder has grown. Some of it says the same thing three times.**<br>
+Find the overlap, keep every rule, merge it safely, and keep a backup of everything.
 
-## How it works
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/standard-agentskills.io-8A2BE2.svg)](https://agentskills.io)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757.svg)](#install)
 
-1. **Phase 1, read-only audit.** Scans `~/.claude/skills/`, `.claude/skills/`, `~/.claude/commands/`
-   and `~/.agents/skills/`. Reads frontmatter, instructions and bundled files, then prints
-   clusters and a merge plan table. Writes nothing.
-2. **Phase 2, safe merge.** After you approve specific clusters: back up to
-   `~/.claude/archive/merged-skills-<YYYYMMDD>/`, write one merged `SKILL.md` (under 200 lines,
-   bulky content in `references/`, all hard rules and scripts kept), then remove the old folders.
+</div>
 
-Conflict rules: [`references/merge-rubric.md`](skills/skill-consolidator/references/merge-rubric.md).
+---
+
+## The problem
+
+Skills pile up. You write one for code review, install another that also reviews code, then a third
+that adds a checklist. Each one costs context every session, and when they disagree the model picks
+one at random.
+
+Merging them by hand is risky: the one rule that mattered lives in the skill you forgot to read.
+
+## What this does
+
+`skill-consolidator` is a two-phase skill. It never edits anything until you say which clusters to merge.
+
+```mermaid
+flowchart LR
+    A[Scan 4 skill roots] --> B[Read every skill<br/>and bundled file]
+    B --> C[Cluster by job]
+    C --> D[Merge plan table]
+    D --> E{You approve<br/>named clusters?}
+    E -- no --> Z[Nothing changes]
+    E -- yes --> F[Back up originals<br/>and diff-verify]
+    F --> G[Write one merged<br/>SKILL.md + references]
+    G --> H[Retire old folders<br/>and re-verify]
+```
+
+### Phase 1: read-only audit
+
+Scans `~/.claude/skills/`, `.claude/skills/`, `~/.claude/commands/` and `~/.agents/skills/`.
+It reads frontmatter, instructions, scripts and references, then reports:
+
+- an inventory with symlinks resolved, so one skill is never counted twice
+- clusters grouped by **shared job, not shared keywords**
+- what each skill **uniquely** adds: hard rules, verification gates, bundled scripts
+- conflicts, quoting both sides and naming the stricter one
+- a risk rating per cluster
+
+Illustrative output (skill names are made up):
+
+| Cluster | Skills | Unique per skill | Conflicts | Risk |
+|---|---|---|---|---|
+| 1. Pull request review | `pr-review`, `review-fix`, `review-checklist` | `pr-review`: never checks out in the main tree. `review-fix`: re-verifies every finding. | none | low |
+| 2. Commit workflow | `commit-gate`, `git-flow` | `commit-gate`: ledger filter before staging | "ask before push" vs "push when green" | high |
+
+It ends with: *"Approve clusters by number to proceed."* Phase 1 cannot write a file.
+
+### Phase 2: safe merge and archive
+
+Starts only when you name specific clusters. For each one:
+
+1. **Back up** every original to `~/.claude/archive/merged-skills-<YYYYMMDD>/` and verify with `diff -r`.
+2. **Synthesize** one `SKILL.md`: the union of all hard rules, one ordered workflow, under 200 lines,
+   long material moved to `references/`, scripts copied verbatim.
+3. **Show** what was kept, merged and reworded. Conflicts you have not seen are not resolved silently.
+4. **Retire** the old folders with guarded deletes, only after the archive is verified.
+5. **Verify** frontmatter, line count, script presence and exec bits, and grep sibling skills for
+   references to the removed names.
+
+A `MANIFEST.md` in the archive maps every original to its new home, with copy-paste restore commands.
+
+## Design principles
+
+| Principle | In practice |
+|---|---|
+| **Stricter rule wins** | "ask before X" beats "do X". `MUST` beats "prefer". Both originals are quoted in the manifest. |
+| **Never lose a script** | Bundled scripts are copied byte for byte. Same name, different content: keep both. |
+| **Back up before touching** | Nothing is deleted until the archive copy passes `diff -r`. |
+| **Explicit approval** | Approving cluster 1 is not approval for cluster 2. |
+| **Don't blend contradicting styles** | Preset-style skills (design aesthetics, voice packs) become a router plus verbatim presets. |
+| **Leave third-party alone** | Plugin-provided skills are listed as not mergeable. |
+
+The full conflict rules are in [`merge-rubric.md`](skills/skill-consolidator/references/merge-rubric.md).
 
 ## Install
 
@@ -42,46 +112,70 @@ cp -R skill-consolidator/skills/skill-consolidator ~/.claude/skills/
 /skill-consolidator
 ```
 
-The skill is manual-only (`disable-model-invocation: true`). It will not run unless you call it.
+The skill is manual-only (`disable-model-invocation: true`). It never runs on its own, and Phase 1
+is read-only, so it is safe to try on a library you do not want to touch yet.
 
-## Layout
+## A real run
 
-```text
-.claude-plugin/plugin.json
-skills/skill-consolidator/SKILL.md
-skills/skill-consolidator/references/merge-rubric.md
-```
-
-## Example run
-
-One real pass over a library of 123 skills across three roots. Two clusters merged and one duplicate
-of a plugin skill archived.
+One pass over a library of 123 skills across three roots. Two clusters were merged and one
+duplicate of a plugin skill was archived.
 
 | | Before | After |
 |---|---|---|
-| Active skills | 123 | 112 (-11) |
-| Skills in the merged groups | 13 | 2 |
-| Description text (always in the skill listing) | 2,910 chars | 207 chars (-93%) |
-| `SKILL.md` text loaded on invocation | 179,280 chars | 7,670 chars (-96%) |
-| Bytes on disk for those skills | 403,569 | 176,617 (-56%) |
+| Active skills | 123 | **112** |
+| Skills in the merged groups | 13 | **2** |
+| Description text (always in the skill listing) | 2,910 chars | **207** (-93%) |
+| `SKILL.md` text loaded on invocation | 179,280 chars | **7,670** (-96%) |
+| Bytes on disk for those skills | 403,569 | **176,617** (-56%) |
 
-What was merged:
-
-- 5 LinkedIn engagement skills became one `li-engage`. Approval gates sit first in `SKILL.md`;
-  the nine comment types and the triage buckets moved to `references/`.
-- 7 frontend design rule sets became one `frontend-taste`. They contradict each other (font bans,
-  icon sets, shadows), so the merge is a router that picks one preset, not a blend. Each rule set
-  is kept verbatim as a reference file.
+- 5 LinkedIn engagement skills became one, with the approval gates first in `SKILL.md` and the
+  comment types and triage buckets in `references/`.
+- 7 frontend design rule sets became one router. They contradict each other on fonts, icons and
+  shadows, so each is kept verbatim as a preset and only one loads per task.
 - 1 skill that duplicated a plugin skill (same 72 rule files) and 1 empty folder were archived.
+- 1 conflict ("never auto-post" versus "post an approved reply") was resolved toward the stricter
+  rule and recorded in the manifest.
 
-Where the savings come from, honestly: the 12 merged skills grew by 3,209 bytes in total because every rule was
-kept verbatim and a router was added. The byte drop is the removed duplicate (230,161 bytes). The
-context savings are real but come from loading: only the small router loads on invocation, and one
-reference loads on demand. One conflict (old skills said "never auto-post", another let the agent
-submit an approved reply) was resolved by keeping the stricter reading and recorded in `MANIFEST.md`.
+**Where the savings come from.** The twelve merged skills grew by 3,209 bytes, because every rule was
+kept and a router was added. The byte drop is the removed duplicate (230,161 bytes). The context
+savings are real, but they come from loading less per invocation, not from deleting rules.
 
-Numbers come from counting characters and bytes of the files before (from the archive) and after.
+Counts are characters and bytes of the files before (read back from the archive) and after.
+
+## FAQ
+
+**Will it delete my skills?**
+Only after you approve a named cluster, after the backup passes `diff -r`. Restore is a `cp -RP`.
+
+**Does it rewrite my rules?**
+It keeps them. Exact duplicates are collapsed. Anything reworded or any conflict resolved is shown to
+you before the old folders are removed.
+
+**What about skills from plugins?**
+They are overwritten on update, so the skill lists them as not mergeable and does not touch them.
+
+**Does it work outside Claude Code?**
+The skill follows the [Agent Skills](https://agentskills.io) format. The scanned paths are the
+Claude Code and `~/.agents` conventions, so other tools may need different roots.
+
+## Repository layout
+
+```text
+.claude-plugin/
+  plugin.json          plugin manifest
+  marketplace.json     lets /plugin marketplace add find it
+skills/skill-consolidator/
+  SKILL.md             the two-phase workflow (under 200 lines)
+  references/
+    merge-rubric.md    conflict-resolution rules
+LICENSE
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please keep `SKILL.md` under 200 lines and put long material in
+`references/`. Rule changes should explain which real merge exposed the gap.
 
 ## License
 
-MIT
+[MIT](LICENSE)
