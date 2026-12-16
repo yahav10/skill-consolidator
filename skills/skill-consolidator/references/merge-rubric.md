@@ -38,6 +38,10 @@ Quote both originals in the Phase 1 report and in `MANIFEST.md`. If strictness i
 - Slash-command-only skills and migrated `~/.claude/commands/*.md` files get
   `disable-model-invocation: true`.
 - Never mix a manual-only skill into an auto-invoked one. Make them separate or make the result manual.
+- Manual-only is per tool (see `tool-roots.md`). Codex ignores `disable-model-invocation`: it needs
+  `agents/openai.yaml` with `policy.allow_implicit_invocation: false`. If any original had either
+  switch, the merged skill gets both. `false` wins over `true`. Gemini CLI has no switch, so state
+  that the merged skill can still be auto-invoked there.
 
 ## 5. Other frontmatter
 
@@ -66,9 +70,19 @@ When one source says "never do X" and another lets the agent do X after approval
 reading as the default and narrow the exception to exactly what the permissive source covered.
 Put the gates at the top of `SKILL.md`. Record both originals in `MANIFEST.md`.
 
+## 6d. Mirrors across tools
+
+Identical copies of one skill in several tool roots are one skill, not duplicates to retire.
+Merging a mirror group changes what every listed tool sees. Name the tools, write the merged skill
+to the shared root (`~/.agents/skills`), symlink it where a tool does not read that root, and
+retire each mirror copy only after the user confirms the tool list. Copies that differ (an extra
+`agents/openai.yaml`, a changed `SKILL.md`) are not mirrors: diff them and treat the differences
+as unique content.
+
 ## 7. Never merge
 
-- Plugin-provided or third-party skills (not editable, overwritten on update).
+- Plugin-provided, managed or third-party skills (not editable, overwritten on update). Full list
+  of managed folders: `tool-roots.md`.
 - Skills whose jobs differ even if keywords overlap.
 - A project-scoped skill into a global one, or the reverse, without stating the scope change.
 

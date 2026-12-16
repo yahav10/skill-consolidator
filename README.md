@@ -1,13 +1,23 @@
 <div align="center">
 
+<img src="assets/hero.svg" alt="Five overlapping skills slide together into one merged skill, which connects to Claude Code, Codex, Gemini CLI, Antigravity, Cursor and Grok CLI" width="900">
+
 # skill-consolidator
 
 **Your skills folder has grown. Some of it says the same thing three times.**<br>
 Find the overlap, keep every rule, merge it safely, and keep a backup of everything.
 
+<a href="#works-with"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white"></a>
+<a href="#works-with"><img alt="Codex" src="https://img.shields.io/badge/Codex-10A37F?style=for-the-badge"></a>
+<a href="#works-with"><img alt="Gemini CLI" src="https://img.shields.io/badge/Gemini_CLI-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white"></a>
+<a href="#works-with"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-34A853?style=for-the-badge"></a>
+<a href="#works-with"><img alt="Cursor" src="https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white"></a>
+<a href="#works-with"><img alt="Grok CLI" src="https://img.shields.io/badge/Grok_CLI-1D1D1F?style=for-the-badge"></a>
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/standard-agentskills.io-8A2BE2.svg)](https://agentskills.io)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757.svg)](#install)
+[![Release](https://img.shields.io/github/v/release/yahav10/skill-consolidator?color=2ea44f)](https://github.com/yahav10/skill-consolidator/releases)
 
 </div>
 
@@ -27,7 +37,7 @@ Merging them by hand is risky: the one rule that mattered lives in the skill you
 
 ```mermaid
 flowchart LR
-    A[Scan 4 skill roots] --> B[Read every skill<br/>and bundled file]
+    A[Scan every tool's<br/>skill roots] --> B[Read every skill<br/>and bundled file]
     B --> C[Cluster by job]
     C --> D[Merge plan table]
     D --> E{You approve<br/>named clusters?}
@@ -39,10 +49,11 @@ flowchart LR
 
 ### Phase 1: read-only audit
 
-Scans `~/.claude/skills/`, `.claude/skills/`, `~/.claude/commands/` and `~/.agents/skills/`.
+Scans the skill folders of every tool listed under [Works with](#works-with), user and project level.
 It reads frontmatter, instructions, scripts and references, then reports:
 
-- an inventory with symlinks resolved, so one skill is never counted twice
+- an inventory with symlinks resolved and identical copies grouped, so one skill is never counted twice
+- a separate bucket for skills hiding in `.archive` or `.trash` folders that some tools still load
 - clusters grouped by **shared job, not shared keywords**
 - what each skill **uniquely** adds: hard rules, verification gates, bundled scripts
 - conflicts, quoting both sides and naming the stricter one
@@ -80,16 +91,38 @@ A `MANIFEST.md` in the archive maps every original to its new home, with copy-pa
 | **Back up before touching** | Nothing is deleted until the archive copy passes `diff -r`. |
 | **Explicit approval** | Approving cluster 1 is not approval for cluster 2. |
 | **Don't blend contradicting styles** | Preset-style skills (design aesthetics, voice packs) become a router plus verbatim presets. |
-| **Leave third-party alone** | Plugin-provided skills are listed as not mergeable. |
+| **Leave third-party alone** | Plugin-provided, managed and bundled skills are listed as not mergeable. |
+| **Copies are one skill** | The same skill in three tools' folders is one mirror group. You see which tools lose it before anything is removed. |
+| **Archive outside the skills folders** | Some tools scan recursively and would load the backup as live skills. |
 
 The full conflict rules are in [`merge-rubric.md`](skills/skill-consolidator/references/merge-rubric.md).
 
+## Works with
+
+The skill follows the [Agent Skills](https://agentskills.io) format, which these tools read.
+Folders and switches per tool are in [`tool-roots.md`](skills/skill-consolidator/references/tool-roots.md).
+
+| Tool | Skill folder | Manual-only switch |
+|---|---|---|
+| Claude Code | `~/.claude/skills` | `disable-model-invocation` |
+| Codex | `~/.agents/skills`, `~/.codex/skills` | `agents/openai.yaml` (included) |
+| Gemini CLI | `~/.gemini/skills`, `~/.agents/skills` | none documented |
+| Antigravity | `~/.gemini/config/skills`, `~/.agents/skills` | `disable-model-invocation` (plugin skills) |
+| Cursor | `~/.cursor/skills`, `~/.agents/skills` | `disable-model-invocation` |
+| Grok CLI | `~/.grok/skills`, `~/.agents/skills` | `disable-model-invocation` |
+
+The skill folders for Codex and Grok were confirmed by asking the installed tools what they load.
+Everything else, including every manual-only switch, comes from vendor docs and is untested.
+Where a tool has no manual-only switch, the skill can be started by the model there. Phase 1 stays
+read-only either way.
+
 ## Install
 
-With the skills CLI:
+With the skills CLI, pick your tool with `-a` (`claude-code`, `codex`, `gemini-cli`, `cursor`,
+`antigravity`, `grok`):
 
 ```bash
-npx skills add yahav10/skill-consolidator
+npx skills add yahav10/skill-consolidator -g -a codex
 ```
 
 As a Claude Code plugin, inside a session:
@@ -112,8 +145,11 @@ cp -R skill-consolidator/skills/skill-consolidator ~/.claude/skills/
 /skill-consolidator
 ```
 
-The skill is manual-only (`disable-model-invocation: true`). It never runs on its own, and Phase 1
-is read-only, so it is safe to try on a library you do not want to touch yet.
+In Codex, type `$skill-consolidator`. In Grok CLI and Cursor, `/skill-consolidator`.
+
+The skill is manual-only in Claude Code, Codex, Cursor and Grok CLI. It does not run on its own
+there. Gemini CLI documents no such switch. Phase 1 is read-only, so it is safe to try on a library
+you do not want to touch yet.
 
 ## A real run
 
@@ -155,8 +191,12 @@ you before the old folders are removed.
 They are overwritten on update, so the skill lists them as not mergeable and does not touch them.
 
 **Does it work outside Claude Code?**
-The skill follows the [Agent Skills](https://agentskills.io) format. The scanned paths are the
-Claude Code and `~/.agents` conventions, so other tools may need different roots.
+Yes. It scans the folders of Codex, Gemini CLI, Antigravity, Cursor and Grok CLI too. See
+[Works with](#works-with). Merged skills go to `~/.agents/skills` when non-Claude tools need them,
+with a symlink for Claude Code.
+
+**I have the same skill in several tools. Will it delete them all?**
+It treats identical copies as one skill, lists the tools that see it, and asks before removing any copy.
 
 ## Repository layout
 
@@ -166,8 +206,11 @@ Claude Code and `~/.agents` conventions, so other tools may need different roots
   marketplace.json     lets /plugin marketplace add find it
 skills/skill-consolidator/
   SKILL.md             the two-phase workflow (under 200 lines)
+  agents/
+    openai.yaml        Codex manual-only switch
   references/
     merge-rubric.md    conflict-resolution rules
+    tool-roots.md      per-tool folders, switches, never-touch paths
 LICENSE
 ```
 

@@ -9,19 +9,23 @@ disable-model-invocation: true
 Find local skills that overlap, show what each uniquely contributes, then merge approved clusters safely.
 Two phases. Phase 1 never writes. Phase 2 runs only after explicit approval.
 
-Conflict rules live in `references/merge-rubric.md`. Read it before Phase 2.
+Conflict rules live in `references/merge-rubric.md`. Per-tool folders, manual-only switches and
+never-touch paths live in `references/tool-roots.md`. Read both before Phase 2.
 
 ## Phase 1: Read-only audit and cluster
 
 Never create, edit, move or delete any file in this phase.
 
-1. **Scan** these roots. Skip any that do not exist; say which were missing.
-   - `~/.claude/skills/*/SKILL.md`
-   - `.claude/skills/*/SKILL.md` (current project)
-   - `~/.claude/commands/*.md` (and nested `**/*.md`)
-   - `~/.agents/skills/*/SKILL.md`
-   Do not scan plugin caches (`~/.claude/plugins/`); those are not editable.
-   Resolve symlinks. Two roots pointing at the same real path count as one skill.
+1. **Scan** every user and project root in `references/tool-roots.md` (Claude Code, Codex, Gemini CLI,
+   Antigravity, Cursor, Grok CLI, plus `~/.claude/commands`). Skip roots that do not exist; say which
+   were missing. If a tool can list what it loads (`grok inspect --json`), use that to confirm.
+   - Do not scan or list as mergeable anything on the never-touch list (plugin caches, `.system`,
+     bundled, builtin, managed). Skills naming an upstream pack are "not mergeable".
+   - Resolve symlinks. Two roots pointing at the same real path count as one skill.
+   - **Mirror groups:** identical copies in several roots (`diff -rq` whole folders) count as one
+     skill. Report the tools that can see it.
+   - Skills under a dot-folder inside a skills root (`.archive`, `.trash`) are loaded by recursive
+     tools. Report them as a separate bucket; never cluster or merge them.
 2. **Read** each skill fully: frontmatter (`name`, `description`, `disable-model-invocation`, `allowed-tools`),
    body, and every file under `scripts/`, `references/`, `assets/`. Note line count and bundled files.
 3. **Cluster** by shared job, not shared words. Signals: near-identical trigger descriptions, same
@@ -52,12 +56,17 @@ For each approved cluster:
    `~/.claude/archive/merged-skills-<YYYYMMDD>/<original-root-label>/<name>/`.
    Use `cp -R`. Verify the copy (`diff -r`) before touching anything else. If the dir exists, add `-2`, `-3`.
    Write `MANIFEST.md` there: date, cluster, original path to archive path, merged skill path.
+   Put the archive outside every skills root. A recursive tool would load it as live skills.
+   For a mirror group, list the tools that will lose or keep the skill and get confirmation first.
 2. **Synthesize** one `SKILL.md` using the rubric:
    - Union of all hard rules and gates; on conflict keep the stricter.
    - No duplicated steps. One ordered workflow.
    - Under 200 lines. Move long examples, tables and templates to `references/`, linked from the body.
    - Description under 150 chars, trigger-first.
    - Copy bundled scripts verbatim into `scripts/`; fix relative paths only. Never rewrite logic.
+   - Manual-only: set every switch the target tools support (rubric 4). Say which tools have none.
+   - Where the merged skill must reach non-Claude tools, write it to `~/.agents/skills/<name>` and
+     symlink it from `~/.claude/skills/<name>`.
 3. **Show the diff summary**: merged file, rules kept, rules dropped (should be none beyond exact
    duplicates), scripts carried over. Ask for a go-ahead if any rule was reworded or any conflict resolved.
 4. **Retire originals.** Only after steps 1-3: remove old folders or files from active paths
@@ -74,6 +83,7 @@ For each approved cluster:
 - Phase 1 is read-only. No exceptions, no "small fixes".
 - Never delete before the archive copy is verified.
 - Never merge across a project skill and a global skill without saying the scope changes.
-- Never edit plugin-provided or third-party skills; list them as "not mergeable".
+- Never edit plugin-provided, managed or third-party skills; list them as "not mergeable".
+- Never remove a copy from one tool's root without saying which tools lose the skill.
 - Never print secret values found in skill files; name the file only.
 - If unsure two skills are the same job, leave them separate.

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Skill Consolidator"
+  short_description: "Audit and safely merge overlapping local skills"
+policy:
+  allow_implicit_invocation: false
