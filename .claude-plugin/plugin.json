@@ -1,6 +1,6 @@
 {
   "name": "skill-consolidator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Scan, cluster, and merge overlapping local skills into one unified skill while archiving originals.",
   "license": "MIT",
   "keywords": ["skills", "agent-skills", "consolidation", "audit"],

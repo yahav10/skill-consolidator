@@ -111,8 +111,8 @@ Folders and switches per tool are in [`tool-roots.md`](skills/skill-consolidator
 | Cursor | `~/.cursor/skills`, `~/.agents/skills` | `disable-model-invocation` |
 | Grok CLI | `~/.grok/skills`, `~/.agents/skills` | `disable-model-invocation` |
 
-The skill folders for Codex and Grok were confirmed by asking the installed tools what they load.
-Everything else, including every manual-only switch, comes from vendor docs and is untested.
+Tested against the installed CLIs: the user skill folders of Codex and Grok CLI, and the Codex
+manual-only switch. The rest comes from vendor docs, plus the app code for Cursor.
 Where a tool has no manual-only switch, the skill can be started by the model there. Phase 1 stays
 read-only either way.
 
@@ -177,6 +177,29 @@ kept and a router was added. The byte drop is the removed duplicate (230,161 byt
 savings are real, but they come from loading less per invocation, not from deleting rules.
 
 Counts are characters and bytes of the files before (read back from the archive) and after.
+
+## Tested across tools
+
+Two full merges were run in isolated home folders, each by a fresh agent following `SKILL.md` as written.
+The test library had six mergeable skills spread over Claude Code, Codex, Cursor, Gemini CLI and the
+shared root, with real traps: three identical copies, a symlink, two different scripts with the same
+name, conflicting rules, both kinds of manual-only switch, a third-party skill and managed folders.
+
+| Check | Result |
+|---|---|
+| Phase 1 changed skill files | none |
+| Retired files with an exact archived copy (content and mode) | 12 of 12, both runs |
+| Conflicts resolved to the stricter rule | all |
+| Scripts after the merge | byte-identical, still executable |
+| Third-party, managed and dot-folder skills | untouched |
+| Codex and Grok CLI listings after the merge | old skills gone; Grok lists the new one; Codex hides it, because it is manual-only |
+| Restore | original skills back, byte for byte, both runs |
+
+The first run exposed gaps, which were fixed before the second: a symlink copied into the archive was
+broken, and a skill outside the cluster still called a retired one. The agents also miscounted folders,
+so the skill now counts with a command. That last change came after the second run.
+
+Not tested live: what Cursor, Gemini CLI and Antigravity load.
 
 ## FAQ
 

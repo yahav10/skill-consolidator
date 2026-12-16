@@ -17,6 +17,9 @@ When two skills disagree, the merged skill takes the more restrictive one.
 Quote both originals in the Phase 1 report and in `MANIFEST.md`. If strictness is unclear
 (rules differ in kind, not degree), ask the user. Do not pick silently.
 
+This section applies when both rules cannot be followed at once. If both can, they are not in
+conflict: keep both (section 6).
+
 ## 2. Preserve bundled scripts
 
 - Copy every script under `scripts/` verbatim. Keep filename, exec bit and shebang.
@@ -24,6 +27,7 @@ Quote both originals in the Phase 1 report and in `MANIFEST.md`. If strictness i
   (`check-a.sh`, `check-b.sh`), and note it. Never pick one.
 - Only edit script paths so they resolve from the merged skill. No logic changes in a merge.
 - Scripts with side effects (network, delete, push) keep their original confirmation steps.
+- Call each kept script from the workflow step its source skill used it in.
 
 ## 3. Descriptions under 150 chars
 
@@ -38,6 +42,7 @@ Quote both originals in the Phase 1 report and in `MANIFEST.md`. If strictness i
 - Slash-command-only skills and migrated `~/.claude/commands/*.md` files get
   `disable-model-invocation: true`.
 - Never mix a manual-only skill into an auto-invoked one. Make them separate or make the result manual.
+  Making it manual means the auto-invoked originals stop triggering on their own. Say which ones.
 - Manual-only is per tool (see `tool-roots.md`). Codex ignores `disable-model-invocation`: it needs
   `agents/openai.yaml` with `policy.allow_implicit_invocation: false`. If any original had either
   switch, the merged skill gets both. `false` wins over `true`. Gemini CLI has no switch, so state
@@ -90,4 +95,5 @@ as unique content.
 
 - Archive: `~/.claude/archive/merged-skills-<YYYYMMDD>/`, verified with `diff -r` before removal.
 - Every merge writes `MANIFEST.md` mapping originals to merged skill.
-- Restore: copy the archived folder back to its original path and delete the merged skill if needed.
+- Restore: run the manifest's command for each original, then delete the merged skill if needed.
+- Symlinks are recorded in the manifest, not copied. A relative link breaks inside the archive.
